@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bricks World Mobil</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Build brick sets step by step on your phone, from a picture booklet and a box with exactly the bricks you need.">
+<meta name="theme-color" content="#1d2430">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bricks World Mobil">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="mobil.css">
+</head>
+<body>
+<div id="app">
+
+<main id="home">
+  <header>
+    <h1>Bricks World <b>Mobil</b></h1><p data-i18n="m.sub"></p>
+    <button type="button" id="homeMenu" class="dark sq menuBtn" data-i18n-aria="m.menu"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <div id="cards" class="scroll"></div>
+</main>
+
+<main id="build" hidden>
+  <canvas id="gl" data-i18n-aria="m.scene"></canvas>
+  <div id="top">
+    <button type="button" id="back" class="dark sq" data-i18n-aria="m.sets"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="pill"><span id="setName"></span><small id="stepNo"></small></div>
+  </div>
+  <div id="top2">
+    <button type="button" id="viewBtn" class="dark sq" data-i18n-aria="m.view"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.6"/></svg></button>
+    <button type="button" id="buildMenu" class="dark sq menuBtn" data-i18n-aria="m.menu"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+
+  <section id="card" data-i18n-aria="book.aria">
+    <div class="need"><div class="num" id="cNum"></div><div class="parts" id="cParts"></div></div>
+    <button type="button" id="cPic" data-i18n-aria="m.enlarge"><canvas id="cCv"></canvas><i class="turnsign" id="cTurn" hidden></i>
+      <span class="mag"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8.5 11h5M11 8.5v5"/></svg></span></button>
+    <div class="nav"><button type="button" id="cPrev" class="soft" data-i18n-aria="m.prev"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15 5v14l-9-7z"/></svg></button><span id="cPage"></span><button type="button" id="cNext" class="soft" data-i18n-aria="m.next"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9 5v14l9-7z"/></svg></button></div>
+  </section>
+
+  <div id="tray" data-i18n-aria="m.box"><div id="tiles" class="scroll"></div></div>
+  <div id="note" role="status" hidden></div>
+
+  <section id="tools" data-i18n-aria="m.tools">
+    <div class="acts">
+      <button type="button" id="turnBtn" class="dark act"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg><span data-i18n="m.turn"></span></button>
+      <button type="button" id="flipBtn" class="dark act"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><span data-i18n="m.flip"></span></button>
+      <button type="button" id="undoBtn" class="dark act"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 9h-3"/></svg><span data-i18n="m.undo"></span></button>
+      <button type="button" id="offBtn" class="dark act" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span data-i18n="m.off"></span></button>
+    </div>
+    <div class="pad">
+      <button type="button" id="nU" class="dark u" data-i18n-aria="m.up"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 6l8 11H4z"/></svg></button>
+      <button type="button" id="nL" class="dark l" data-i18n-aria="m.left"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 12l11-8v16z"/></svg></button>
+      <div class="mid" data-i18n="m.stud"></div>
+      <button type="button" id="nR" class="dark r" data-i18n-aria="m.right"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18 12L7 4v16z"/></svg></button>
+      <button type="button" id="nD" class="dark d" data-i18n-aria="m.down"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18L4 7h16z"/></svg></button>
+    </div>
+    <button type="button" id="placeBtn" class="go"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6.5 11l5.5 5.5 5.5-5.5M4 21h16"/></svg><span data-i18n="m.place"></span></button>
+  </section>
+</main>
+
+<section id="book" hidden>
+  <div class="panel">
+    <div class="side">
+      <div class="head"><div class="num" id="bNum"></div><div class="chap" id="bChap"></div></div>
+      <div class="parts" id="bParts"></div>
+      <p data-i18n="m.pinch"></p>
+    </div>
+    <div class="pic" id="bPic"><canvas id="bCv"></canvas><i class="turnsign" id="bTurn" hidden></i>
+      <div class="zoom"><button type="button" id="bOut" class="soft" data-i18n-aria="m.zoomOut">−</button><button type="button" id="bIn" class="soft" data-i18n-aria="m.zoomIn">+</button></div></div>
+  </div>
+  <button type="button" id="bPrev" class="light side-l" data-i18n-aria="m.prev"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15 5v14l-9-7z"/></svg></button>
+  <button type="button" id="bNext" class="light side-r" data-i18n-aria="m.next"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9 5v14l9-7z"/></svg></button>
+  <button type="button" id="bClose" class="dark side-x" data-i18n-aria="m.closeBook"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="page"><span id="bPage"></span></div>
+</section>
+
+<section id="menu" class="modal" hidden><div class="sheet" id="menuSheet">
+  <div class="row"><span data-i18n="m.lang"></span><span class="seg"><button type="button" data-lang="tr" lang="tr">Türkçe</button><button type="button" data-lang="en" lang="en">English</button></span></div>
+  <div class="row"><span data-i18n="m.sound"></span><span class="seg"><button type="button" data-sound="1" data-i18n="m.on"></button><button type="button" data-sound="0" data-i18n="m.offWord"></button></span></div>
+  <div class="row"><span data-i18n="m.gfx"></span><span class="seg"><button type="button" data-gfx="low" data-i18n="m.low"></button><button type="button" data-gfx="high" data-i18n="m.high"></button></span></div>
+  <div class="row two" id="menuSet"><button type="button" class="soft" id="mCompare" data-i18n="m.compare"></button><button type="button" class="soft" id="mReset" data-i18n="m.reset"></button></div>
+</div></section>
+
+<section id="dlg" class="modal" hidden><div class="box" id="dlgBox" role="dialog" aria-modal="true"></div></section>
+
+<div id="turn"><div>
+  <svg aria-hidden="true" width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="14" width="42" height="74" rx="9" opacity=".4"/><rect x="32" y="62" width="74" height="42" rx="9" fill="#1d2430"/><path d="M74 22a28 28 0 0 1 24 26M98 48l8-9M98 48l-10-6"/></svg>
+  <h2 data-i18n="m.rotate"></h2><p data-i18n="m.rotateT"></p></div></div>
+</div>
+<script src="vendor/three.min.js"></script>
+<script src="shared/core.js"></script>
+<script src="shared/i18n.js"></script>
+<script src="shared/render.js"></script>
+<script src="shared/sound.js"></script>
+<script src="mobil-i18n.js"></script>
+<script src="mobil-logic.js"></script>
+<script src="mobil.js"></script>
+</body>
+</html>
