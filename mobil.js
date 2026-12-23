@@ -496,22 +496,40 @@
   }
 
   // ---------------------------------------------------------------- fingers on the 3D view
-  // one finger: moves the brick in hand (drawn above the finger), or turns the view when the hand is empty or bricks are being taken off;
-  // two fingers: always zoom and slide the view
+  // one finger ON the brick in hand (or just below it, where the finger rests while holding it): moves the brick, drawn above the finger;
+  // one finger anywhere else: turns the view, also with a brick in hand (the owner could not turn the view once a part was chosen);
+  // a short tap with a brick in hand sends the brick to the tapped spot; two fingers: always zoom and slide the view
   var pts = {}, gest = null;
   function lift() {   // how far above the finger the brick is held: clear of the finger, a little more for a deep brick
     var g = hand.g || L.pieceOf(hand.h, 0, 0, 0), u = L.basis(cam).u, s = V.H / (2 * Math.tan(L.FOV * Math.PI / 360) * cam.dist);
     return clamp((Math.abs(u[0]) * g.sx + Math.abs(u[2]) * g.sz) / 2 * s + 40, 60, 120);
   }
-  function brickOn(g) { if (g.on) return; g.on = true; clearTimeout(g.timer); anim = null; spawnSoon = false; g.lift = lift(); aim(g.x, g.y - g.lift); }
+  // the brick in hand as a box on the screen, and where it stands (the middle of its underside)
+  function handBox() {
+    var g = hand && hand.g; if (!g) return null;
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, n = 0, i, q;
+    for (i = 0; i < 8; i++) { q = L.project(cam, V, [g.x + (i & 1 ? g.sx : 0), (g.y + (i & 2 ? g.sy : 0)) * LY, g.z + (i & 4 ? g.sz : 0)]); if (q.z <= 0) continue; n++; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    if (!n) return null;
+    q = L.project(cam, V, [g.x + g.sx / 2, g.y * LY, g.z + g.sz / 2]);
+    return { x0: x0, y0: y0, x1: x1, y1: y1, fx: q.x, fy: q.y };
+  }
+  // is the finger on the brick in hand? generous at the sides and above, and reaching below it by the height it is held above the finger
+  function onHand(x, y) { var r = handBox(); if (!r) return null; return (x > r.x0 - 36 && x < r.x1 + 36 && y > r.y0 - 36 && y < r.y1 + lift() + 48) ? r : null; }
+  function brickOn(g) {
+    if (g.on) return; g.on = true; clearTimeout(g.timer); anim = null; spawnSoon = false; g.lift = lift();
+    // the brick keeps its place under the finger's grip, but never sits under the finger: it is held at least `lift` above it
+    g.ox = g.box ? clamp(g.box.fx - g.x0, -70, 70) : 0; g.oy = g.box ? Math.min(g.box.fy - g.y0, -g.lift) : -g.lift;
+    aim(g.x + g.ox, g.y + g.oy);
+  }
   function down(e) {
     if (!b || !gl) return; e.preventDefault(); unlock();
     if (e.pointerType === 'mouse' && e.button > 0) return;
     pts[e.pointerId] = { x: e.clientX, y: e.clientY }; try { $('gl').setPointerCapture(e.pointerId); } catch (er) {}
     var n = Object.keys(pts).length;
     if (n === 1) {
-      gest = { kind: hand ? 'brick' : 'look', id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: Date.now(), far: 0 };
-      if (hand) { var g = gest; g.was = { g: hand.g, T: hand.T }; g.timer = setTimeout(function () { if (gest === g) brickOn(g); }, 130); }
+      var box = hand && !offMode ? onHand(e.clientX, e.clientY) : null;
+      gest = { kind: box ? 'brick' : 'look', id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: Date.now(), far: 0, box: box };
+      if (box) { var g = gest; g.was = { g: hand.g, T: hand.T }; g.timer = setTimeout(function () { if (gest === g) brickOn(g); }, 130); }
     } else if (n === 2) {
       if (gest && gest.kind === 'brick') { clearTimeout(gest.timer); if (hand && gest.on && (Date.now() - gest.t < 260 || gest.far < 14)) { hand.g = gest.was.g; hand.T = gest.was.T; setGhost(); } }   // the first finger of a pinch does not move the brick
       gest = { kind: 'two', m: mid(pts) };
@@ -523,7 +541,7 @@
     if (g.kind === 'two') { var m = mid(pts); pan(m.x - g.m.x, m.y - g.m.y); zoom(g.m.d / m.d, m.x, m.y); g.m = m; return; }
     if (g.kind === 'none' || g.id !== e.pointerId) return;
     var dx = e.clientX - g.x, dy = e.clientY - g.y; g.far = Math.max(g.far, Math.hypot(e.clientX - g.x0, e.clientY - g.y0));
-    if (g.kind === 'brick') { if (!hand) return; g.x = e.clientX; g.y = e.clientY; if (!g.on && g.far > 7) brickOn(g); else if (g.on) aim(g.x, g.y - g.lift); return; }
+    if (g.kind === 'brick') { if (!hand) return; g.x = e.clientX; g.y = e.clientY; if (!g.on && g.far > 7) brickOn(g); else if (g.on) aim(g.x + g.ox, g.y + g.oy); return; }
     if (g.far > 7) { g.x = e.clientX; g.y = e.clientY; if (g.on) orbit(dx, dy); g.on = true; }
   }
   function up(e) {
@@ -533,7 +551,11 @@
     if (g.id !== e.pointerId) return;
     gest = null; clearTimeout(g.timer);
     if (g.kind === 'brick') { if (hand && !g.on && ok) { anim = null; spawnSoon = false; aim(e.clientX, e.clientY); } saveSoon(); }   // a short tap: the brick goes to the tapped spot (it is still not placed)
-    else if (g.far <= 7 && ok) { if (offMode) takeOff(e.clientX, e.clientY); else if (!sub.pieces.length) note(T('m.takeFirst')); }
+    else if (g.far <= 7 && ok) {
+      if (offMode) takeOff(e.clientX, e.clientY);
+      else if (hand) { if (e.clientX > V.free.l && e.clientX < V.free.r && e.clientY > V.free.t && e.clientY < V.free.b) { anim = null; spawnSoon = false; aim(e.clientX, e.clientY); saveSoon(); } }   // a short tap beside the brick, in the open part of the view: it goes to the tapped spot
+      else if (!sub.pieces.length) note(T('m.takeFirst'));
+    }
   }
   function wire() {
     var c = $('gl'); c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move); c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
@@ -568,7 +590,7 @@
   BF.mobil = { _t: {
     ready: true, stats: stats, state: function () { return state; }, set: function () { return b && b.id; }, sub: function () { return sub; }, hand: function () { return hand && L.clone({ h: hand.h, g: hand.g, ok: !!hand.g && ses.world.fits(hand.g) }); },
     cam: function () { var c = L.clone(cam); c.anim = !!anim; return c; }, view: function () { return L.clone(V); }, off: function () { return offMode; }, marks: function () { return marks.slice(); }, book: function () { return book && { z: book.z, x: book.x, y: book.y, step: book.step }; },
-    project: function (q) { return L.project(cam, V, q); }, lift: function () { return hand ? lift() : 0; }, busy: function () { return b ? !!(anim || raf || dirty.world || iconQ.length) : !!homeQ.length; },
+    project: function (q) { return L.project(cam, V, q); }, lift: function () { return hand ? lift() : 0; }, handBox: function () { return handBox(); }, grip: function () { return gest && gest.on && gest.kind === 'brick' ? { ox: gest.ox, oy: gest.oy } : null; }, busy: function () { return b ? !!(anim || raf || dirty.world || iconQ.length) : !!homeQ.length; },
     three: function (q) { var v = new THREE.Vector3(q[0], q[1], q[2]).project(gl.cam); return { x: (v.x + 1) / 2 * V.W, y: (1 - v.y) / 2 * V.H }; }, info: function () { return { calls: gl.r.info.render.calls, tris: gl.r.info.render.triangles, w: gl.r.domElement.width, h: gl.r.domElement.height }; }
   } };
   init();

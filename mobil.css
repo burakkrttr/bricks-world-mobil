@@ -75,6 +75,9 @@ main { position:absolute; inset:0; }
 
 #tools { position:absolute; right:var(--R); top:var(--T); bottom:var(--B); width:var(--tools); pointer-events:none; }
 #tools button { pointer-events:auto; }
+/* the whole column of controls takes the touch: a finger that just misses an arrow (a corner or the middle of the pad, the gap between two
+   buttons) must never reach the 3D view behind, where a tap sends the brick in hand to the tapped spot (the owner saw the brick jump away) */
+#tools { pointer-events:auto; touch-action:none; }
 .acts { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); }
 .act { height:var(--act); font-size:12px; font-weight:800; flex-direction:column; gap:2px; line-height:1.1; }
 .pad { position:absolute; left:0; right:0; margin:auto; top:calc(2 * var(--act) + 2 * var(--gap) + 6px); width:calc(3 * var(--cell)); height:calc(3 * var(--cell)); display:grid; grid-template:repeat(3,1fr) / repeat(3,1fr); grid-template-areas:'. u .' 'l m r' '. d .'; }

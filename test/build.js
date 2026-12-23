@@ -21,7 +21,15 @@ const same = (a, b) => a && C.samePiece(a, b) && a.c === b.c, KEYS = { '1,0': 'n
     if (!best || best.d > (only ? 0 : 6)) return null;
     const from = [Math.min(Math.max(best.a.x, v.free.l + 30), v.free.r - 30) + 40, Math.min(best.a.y + lift + 30, v.free.b - 10)];
     // the brick's height above the finger can change a little when the brick is first moved: look, then correct, as a player does
-    await drag(line(from, [best.a.x, best.a.y + lift], 5), { pause: 12, hold: async () => { await X.sleep(150); } }); await idle();
+    // as a player does since the view-turn change: tap near the place (the brick goes there), then take hold of the brick itself and drag it;
+    // the finger's grip (where the brick sits relative to the finger) is read after the first movement, then the finger goes where it must
+    await P.send('touchStart', [from]); await P.send('touchEnd', []); await idle();
+    const hb = await T(() => BF.mobil._t.handBox()); if (!hb) return null;
+    const f0 = [hb.fx, Math.min(hb.fy + 6, v.free.b - 4)];
+    await P.send('touchStart', [f0]); await P.send('touchMove', [[f0[0] + 5, f0[1] + 9]]); await X.sleep(30);
+    const gr = await T(() => BF.mobil._t.grip()); if (!gr) { await P.send('touchEnd', []); return null; }
+    for (const q of line([f0[0] + 5, f0[1] + 9], [best.a.x - gr.ox, best.a.y - gr.oy], 5)) { await P.send('touchMove', [q]); await X.sleep(12); }
+    await X.sleep(150); await P.send('touchEnd', []); await idle();
     let g = (await hand()).g; if (same(g, E)) return { how: 'drag', arrows: 0 };
     if (only) return null;
     let n = 0; for (; n < 8 && g && (g.x !== E.x || g.z !== E.z); n++) {

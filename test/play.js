@@ -4,6 +4,8 @@ const X = require('./lib.js'), { C, L } = X; let n = 0; const bad = [];
 const ok = (c, m) => { n++; console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) bad.push(m); };
 const D = '{"v":2,"current":"castle","sets":{},"mine":[1,2,3]}';
 const near = (a, b, e) => Math.abs(a - b) <= e;
+// with a brick in hand: a short tap in the view sends the brick to the tapped spot (a drag beside the brick turns the view)
+const tapAt = async (P, q) => { await P.send('touchStart', [q]); await P.send('touchEnd', []); await P.idle(); };
 (async () => {
   const errs = [];
   { // ---- a fresh phone, Turkish
@@ -34,9 +36,9 @@ const near = (a, b, e) => Math.abs(a - b) <= e;
     c1 = await t.cam(); await pinch([cx - 40, cy], [cx + 40, cy], [cx - 70, cy + 20], [cx + 70, cy + 20]); await idle(); c2 = await t.cam(); ok(c2.dist < c1.dist * 0.7 && JSON.stringify((await t.hand()).g) === JSON.stringify(g0), 'with a brick in hand two fingers zoom and slide, the brick stays'); await tap('#viewBtn'); await idle();
     // rotate only by the button; wrong place accepted
     await tap('#turnBtn'); ok((await t.hand()).h.r === 1, 'Rotate turns it'); await tap('#turnBtn');
-    ok(await t.cnt(key) === '2x', 'two in the box'); await drag(line([cx, cy + 90], [cx + 110, cy + 20]), { pause: 15 }); await idle(); await tap('#placeBtn'); await idle(); ok(await t.N() === 1 && await t.cnt(key) === '1x', 'Place puts it down, wrong or not; one left: ' + JSON.stringify(await T(() => { const q = BF.mobil._t.sub().pieces[0]; return [q.x, q.y, q.z]; })));
+    ok(await t.cnt(key) === '2x', 'two in the box'); await tapAt(P, [cx + 110, cy + 20]); await idle(); await tap('#placeBtn'); await idle(); ok(await t.N() === 1 && await t.cnt(key) === '1x', 'Place puts it down, wrong or not; one left: ' + JSON.stringify(await T(() => { const q = BF.mobil._t.sub().pieces[0]; return [q.x, q.y, q.z]; })));
     h = await t.hand(); ok(h && h.h.key === key, 'the same part stays in hand while its count lasts');
-    const st0 = await t.step(); await X.sleep(300); await drag(line([cx, cy + 90], [cx - 60, cy + 40]), { pause: 15 }); await idle(); await tap('#placeBtn'); await idle(); ok(await t.N() === 2 && await t.cnt(key) === '0x' && !(await t.hand()), 'the second one empties the tile and the hand');
+    const st0 = await t.step(); await X.sleep(300); await tapAt(P, [cx - 60, cy + 40]); await idle(); await tap('#placeBtn'); await idle(); ok(await t.N() === 2 && await t.cnt(key) === '0x' && !(await t.hand()), 'the second one empties the tile and the hand');
     await tap(TILE); ok(!(await t.hand()) && /yerleştirildi/.test(await t.note()), 'a part at 0 cannot be taken: ' + await t.note());
     ok(await t.step() === st0, 'the booklet did not move by itself');
     ok(await T(() => !document.querySelector('#build .ok, #build .done, #build .tick') && !/[✓✔]/.test(document.getElementById('build').textContent)), 'no completion marks');
@@ -51,7 +53,7 @@ const near = (a, b, e) => Math.abs(a - b) <= e;
     const bk = () => T(() => BF.mobil._t.book()); await pinch([430, 200], [500, 200], [360, 200], [570, 200]); await X.sleep(500); let z = await bk(); ok(z.z > 2.4, 'pinch zooms the picture: x' + z.z.toFixed(2)); await drag(line([500, 200], [420, 170])); await X.sleep(400); let z2 = await bk(); ok(z2.x > z.x && z2.z === z.z, 'one finger slides it'); await P.shot('d_bookzoom.png');
     await tap('#bOut'); await tap('#bOut'); await tap('#bOut'); await X.sleep(300); ok((await bk()).z === 1, '− goes back to the whole picture'); await tap('#bIn'); ok(near((await bk()).z, 1.5, 1e-9), '+ zooms'); await tap('#bNext'); await idle(); ok(await t.step() === 2 && (await bk()).step === 2, 'next in the large booklet'); await tap('#bPrev'); await idle(); await tap('#bClose'); ok(await T(() => document.getElementById('book').hidden) && await t.step() === 1, 'close');
     // reload keeps everything
-    await tap('.tile.now'); await drag(line([cx, cy + 90], [cx + 30, cy + 50]), { pause: 15 }); await idle(); await tap('#nL'); await tap('#turnBtn'); await X.sleep(700); const S0 = await T(() => { const q = JSON.parse(localStorage.getItem('bricksworld.mobil.v1')); return JSON.stringify([BF.mobil._t.sub().pieces, BF.mobil._t.sub().step, BF.mobil._t.hand(), q.sets.car.pieces]); }), camA = await t.cam();
+    await tap('.tile.now'); await tapAt(P, [cx + 30, cy + 50]); await idle(); await tap('#nL'); await tap('#turnBtn'); await X.sleep(700); const S0 = await T(() => { const q = JSON.parse(localStorage.getItem('bricksworld.mobil.v1')); return JSON.stringify([BF.mobil._t.sub().pieces, BF.mobil._t.sub().step, BF.mobil._t.hand(), q.sets.car.pieces]); }), camA = await t.cam();
     await p.reload(); await p.waitForFunction(() => window.BF && BF.mobil && BF.mobil._t.ready); await idle(); const S1 = await T(() => { const q = JSON.parse(localStorage.getItem('bricksworld.mobil.v1')); return JSON.stringify([BF.mobil._t.sub().pieces, BF.mobil._t.sub().step, BF.mobil._t.hand(), q.sets.car.pieces]); }), camB = await t.cam(); ok(S0 === S1 && near(camA.dist, camB.dist, 0.01) && near(camA.yaw, camB.yaw, 0.001), 'a reload keeps the bricks, the step, the brick in hand and the view');
     // menu
     await tap('#buildMenu'); await X.sleep(150); await P.shot('m_menu.png'); await tap('[data-lang=en]'); await X.sleep(300); ok(await T(() => document.getElementById('placeBtn').textContent === 'Place' && document.getElementById('setName').textContent === 'Little car' && /smooth tile, .*left/.test(document.querySelector('.tile').getAttribute('aria-label')) || /tile/.test(document.querySelector('.tile').getAttribute('aria-label'))), 'English at once'); ok(!!(await t.hand()), 'the brick is still in hand');
@@ -71,7 +73,7 @@ const near = (a, b, e) => Math.abs(a - b) <= e;
   }
   { // ---- the finish card with a wrong brick: the last piece of the boat put elsewhere by touch
     const b = L.byId('boat'), P = await X.open({ seed: X.save(s => { s.sets.boat.pieces = X.upto(b, 14).slice(0, 53); s.sets.boat.step = 13; }) }), { T, idle, tap, drag, line } = P;
-    await tap('.set[data-id=boat]'); await idle(); await tap('#tiles .tile:not(.zero)'); await drag(line([400, 280], [330, 300]), { pause: 15 }); await idle(); await tap('#placeBtn'); await X.sleep(1500); await idle();
+    await tap('.set[data-id=boat]'); await idle(); await tap('#tiles .tile:not(.zero)'); await tapAt(P, [330, 215]); await idle(); await tap('#placeBtn'); await X.sleep(1500); await idle();
     const d = await T(() => [document.getElementById('dlgBox').dataset.kind, document.getElementById('dlgBox').innerText, document.querySelectorAll('.diff').length]); ok(d[0] === 'finish' && d[2] === 1 && /54 tuğladan 53’ü/.test(d[1]), 'the finish card names the one brick that differs: ' + JSON.stringify(d[1])); await P.shot('m_finish_wrong.png');
     await tap('.diff'); await idle(); ok(await T(() => document.getElementById('dlg').hidden && BF.mobil._t.marks().length === 1), 'a tap on it opens its step and marks the brick'); await P.shot('d_after_diff.png');
     errs.push(...P.errs, ...(await T(() => BF.mobil._t.stats.errors))); await P.close();
