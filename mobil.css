@@ -42,7 +42,7 @@ main { position:absolute; inset:0; }
 /* ---- the building screen */
 #build { background:#bfdcf0; }
 #gl { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
-#top { position:absolute; left:var(--L); top:var(--T); right:calc(var(--R) + var(--tools) + 2 * var(--sq) + 28px); display:flex; gap:8px; pointer-events:none; }
+#top { position:absolute; left:var(--L); top:var(--T); right:calc(var(--R) + var(--tools) + 3 * var(--sq) + 36px); display:flex; gap:8px; pointer-events:none; }
 #top button { pointer-events:auto; }
 #top2 { position:absolute; right:calc(var(--R) + var(--tools) + 12px); top:var(--T); display:flex; gap:8px; }
 #pill { height:var(--sq); padding:0 14px; border-radius:14px; background:var(--ink); display:flex; align-items:center; gap:10px; font-weight:800; font-size:15px; min-width:0; }
@@ -102,6 +102,11 @@ main { position:absolute; inset:0; }
 .tile[aria-pressed=true] { outline:3px solid var(--gold); outline-offset:0; }
 .tile.rest1 { margin-left:7px; } .tile.rest1::before { content:''; position:absolute; width:2px; height:28px; margin-left:-14px; background:#4a5568; border-radius:1px; }
 #note { position:absolute; left:calc(var(--L) + var(--card) + 12px); right:calc(var(--R) + var(--tools) + 12px); bottom:calc(var(--B) + var(--tray) + 8px); text-align:center; pointer-events:none; }
+/* Compare mode (as on the desktop): while it is on, the bricks that differ from the booklet stay outlined in amber and this line counts them */
+#cmpBtn[aria-pressed=true] { background:var(--gold); color:var(--ink); }
+#cmpLine { position:absolute; left:calc(var(--L) + var(--card) + 12px); right:calc(var(--R) + var(--tools) + 12px); top:calc(var(--T) + var(--sq) + 8px); text-align:center; pointer-events:none; }
+#cmpLine span { display:inline-block; background:var(--ink); border-radius:10px; padding:5px 12px; font-size:13px; font-weight:800; }
+#cmpLine.differ span { background:var(--gold); color:var(--ink); }
 #note span { display:inline-block; background:var(--ink); border-radius:10px; padding:5px 12px; font-size:13px; font-weight:800; }
 #note.off span { background:var(--gold); color:var(--ink); }
 @media (min-width:960px) and (min-height:560px) {

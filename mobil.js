@@ -10,7 +10,7 @@
 
   var state = null, b = null, sub = null, ses = null, steps = [], views = null;      // the set on the table
   var hand = null, ori = {};                      // hand: { h (the part and its turn), g (where it is now), T (what it was aimed at, null once slid) }
-  var offMode = false, marks = [], cam = null, anim = null, userCam = false;
+  var offMode = false, cmpMode = false, marks = [], cam = null, anim = null, userCam = false;
   var gl = null, V = { W: 0, H: 0, free: { l: 0, t: 0, r: 1, b: 1 } };
   var dirty = { world: true, render: true }, raf = 0, saveT = 0, noteT = 0, finT = 0, placedAt = 0, spawnSoon = false;
   var stats = { frames: 0, frameMs: 0, errors: [] };
@@ -73,7 +73,7 @@
   function goHome() {
     saveNow(); closeAll(); clearTimeout(finT);
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    b = sub = ses = null; hand = null; cam = null; anim = null; marks = []; clearGroup('ghostG'); clearGroup('markG');
+    b = sub = ses = null; hand = null; cam = null; anim = null; marks = []; clearGroup('ghostG'); clearGroup('markG'); cmpMode = false; liveCmp();
     document.body.className = 'home'; $('build').hidden = true; $('home').hidden = false; $('menuSet').hidden = true;
     renderHome(); snd('click');
   }
@@ -91,7 +91,7 @@
     if (!quiet) { unlock(); snd('click'); wholeScreen(); }
     b = L.byId(id); if (!b) return;
     state.current = id; state.seenStart = true; sub = C.setState(state, id); steps = L.steps(b); sub.step = clamp(sub.step, 0, steps.length - 1);
-    ses = new L.Session(b, sub); views = new L.Views(b); pics = {}; marks = []; setOff(false);
+    ses = new L.Session(b, sub); views = new L.Views(b); pics = {}; marks = []; setOff(false); cmpMode = false; liveCmp();
     ori = sub.ori && typeof sub.ori === 'object' ? sub.ori : {}; hand = null; spawnSoon = false;
     var q = sub.hand;
     if (q && q.key && C.inventory(b).some(function (e) { return e.key === q.key; }) && ses.left(q.key) > 0) {
@@ -308,7 +308,17 @@
     setGhost(); changed();
   }
   function setOff(on) { offMode = on; if (on && hand) putAway(); $('offBtn').setAttribute('aria-pressed', String(on)); note(''); }
-  function changed() { showTray(); showHand(); $('undoBtn').disabled = !ses.undoStack.length; schedule(); saveSoon(); }
+  function changed() { showTray(); showHand(); $('undoBtn').disabled = !ses.undoStack.length; liveCmp(); schedule(); saveSoon(); }
+  // Compare mode, as on the desktop: while it is on, every brick that is not where the booklet has it (or has another colour) stays outlined
+  // in amber, and a line counts them and the bricks still missing; it follows each place, take off and undo. It never shows where a brick goes.
+  function liveCmp() {
+    var el = $('cmpLine'); $('cmpBtn').setAttribute('aria-pressed', String(cmpMode));
+    if (!cmpMode || !b) { el.hidden = true; return; }
+    var c = L.compare(b, sub.pieces), miss = c.total - c.right; mark(c.list);
+    el.textContent = ''; el.className = c.list.length ? 'differ' : ''; el.hidden = false;
+    el.appendChild(mk('span', '', (c.list.length ? I.tn('m.liveDiff', c.list.length) : T('m.liveNone')) + (miss ? ' · ' + I.tn('m.liveMissing', miss) : '')));
+  }
+  function setCmp(on) { cmpMode = on; if (!on) clearMarks(); liveCmp(); redraw(); }
   function showHand() {
     ['nU', 'nD', 'nL', 'nR', 'placeBtn'].forEach(function (id) { $(id).disabled = !hand; });
     $('turnBtn').disabled = !hand || !L.canTurn(hand.h); $('flipBtn').disabled = !hand || !L.canFlip(hand.h); $('undoBtn').disabled = !ses.undoStack.length;
@@ -561,7 +571,7 @@
     var c = $('gl'); c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move); c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', function (e) { e.preventDefault(); if (b) zoom(Math.exp(clamp(e.deltaY, -300, 300) * 0.0013), e.clientX, e.clientY); }, { passive: false });
     [['turnBtn', function () { rotate(false); }], ['flipBtn', function () { rotate(true); }], ['undoBtn', undo], ['offBtn', function () { snd('click'); setOff(!offMode); }], ['placeBtn', place], ['back', goHome],
-      ['viewBtn', function () { snd('click'); resetView(); }], ['nU', function () { nudge(0, 1); }], ['nD', function () { nudge(0, -1); }], ['nL', function () { nudge(-1, 0); }], ['nR', function () { nudge(1, 0); }],
+      ['cmpBtn', function () { snd('click'); setCmp(!cmpMode); }], ['viewBtn', function () { snd('click'); resetView(); }], ['nU', function () { nudge(0, 1); }], ['nD', function () { nudge(0, -1); }], ['nL', function () { nudge(-1, 0); }], ['nR', function () { nudge(1, 0); }],
       ['cPrev', function () { go(-1); }], ['cNext', function () { go(1); }], ['cPic', openBook]].forEach(function (q) { $(q[0]).addEventListener('click', function () { unlock(); q[1](); }); });
     $('tiles').addEventListener('wheel', function (e) { e.preventDefault(); $('tiles').scrollLeft += e.deltaY + e.deltaX; }, { passive: false });
     // the browser keeps its hands off: no page zoom, no bounce, no long-press menu, no selection
@@ -589,7 +599,7 @@
   // reading the screen's state, for the tests (they act through real touch)
   BF.mobil = { _t: {
     ready: true, stats: stats, state: function () { return state; }, set: function () { return b && b.id; }, sub: function () { return sub; }, hand: function () { return hand && L.clone({ h: hand.h, g: hand.g, ok: !!hand.g && ses.world.fits(hand.g) }); },
-    cam: function () { var c = L.clone(cam); c.anim = !!anim; return c; }, view: function () { return L.clone(V); }, off: function () { return offMode; }, marks: function () { return marks.slice(); }, book: function () { return book && { z: book.z, x: book.x, y: book.y, step: book.step }; },
+    cam: function () { var c = L.clone(cam); c.anim = !!anim; return c; }, view: function () { return L.clone(V); }, off: function () { return offMode; }, marks: function () { return marks.slice(); }, cmp: function () { return cmpMode; }, book: function () { return book && { z: book.z, x: book.x, y: book.y, step: book.step }; },
     project: function (q) { return L.project(cam, V, q); }, lift: function () { return hand ? lift() : 0; }, handBox: function () { return handBox(); }, grip: function () { return gest && gest.on && gest.kind === 'brick' ? { ox: gest.ox, oy: gest.oy } : null; }, busy: function () { return b ? !!(anim || raf || dirty.world || iconQ.length) : !!homeQ.length; },
     three: function (q) { var v = new THREE.Vector3(q[0], q[1], q[2]).project(gl.cam); return { x: (v.x + 1) / 2 * V.W, y: (1 - v.y) / 2 * V.H }; }, info: function () { return { calls: gl.r.info.render.calls, tris: gl.r.info.render.triangles, w: gl.r.domElement.width, h: gl.r.domElement.height }; }
   } };
