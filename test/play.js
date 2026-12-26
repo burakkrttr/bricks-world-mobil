@@ -10,7 +10,7 @@ const tapAt = async (P, q) => { await P.send('touchStart', [q]); await P.send('t
   const errs = [];
   { // ---- a fresh phone, Turkish
     const P = await X.open({ seed: { 'brickcastle.v1': D } }), { p, T, idle, tap, drag, line, pinch } = P, t = { hand: () => T(() => BF.mobil._t.hand()), cam: () => T(() => BF.mobil._t.cam()), N: () => T(() => BF.mobil._t.sub().pieces.length), step: () => T(() => BF.mobil._t.sub().step), note: () => T(() => document.getElementById('note').hidden ? '' : document.getElementById('note').textContent), cnt: k => T(k => document.querySelector('.tile[data-key="' + k + '"] b').textContent, k) };
-    await idle(); ok(await T(() => document.documentElement.lang === 'tr' && document.querySelectorAll('.set').length === 9), 'Turkish by the browser, nine sets');
+    await idle(); ok(await T(() => document.documentElement.lang === 'tr' && document.querySelectorAll('.set').length === 10), 'Turkish by the browser, ten sets');
     ok(await T(() => BF.mobil._t.state().gfx === 'low'), 'graphics low by default');
     await tap('.set[data-id=car]'); await idle(); const V = await T(() => BF.mobil._t.view()), cx = (V.free.l + V.free.r) / 2, cy = (V.free.t + V.free.b) / 2, key = 'plate:8x1x8:2', TILE = `.tile[data-key="${key}"]`;
     let c0 = await t.cam();

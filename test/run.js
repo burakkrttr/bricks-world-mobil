@@ -26,8 +26,8 @@ sec('the save and its key');
 }
 sec('sets, steps, the strip of parts');
 {
-  eq(L.order().map(b => b.id), ['car', 'boat', 'gatehouse', 'windmill', 'kizkulesi', 'galata', 'pisa', 'belem', 'castle'], 'nine sets, smallest first');
-  eq(L.order().map(L.sizeNote), ['', '', '', 'big', 'big', 'big', 'big', 'big', 'huge'], 'size notes');
+  eq(L.order().map(b => b.id), ['car', 'boat', 'gatehouse', 'windmill', 'kizkulesi', 'galata', 'bigben', 'pisa', 'belem', 'castle'], 'ten sets, smallest first');
+  eq(L.order().map(L.sizeNote), ['', '', '', 'big', 'big', 'big', 'big', 'big', 'big', 'huge'], 'size notes');
   C.BUILDINGS.forEach(b => {
     const S = L.steps(b); eq(S.reduce((a, s) => a + s.pieces.length, 0), b.pieces.length, b.id + ' steps hold every piece');
     [0, S.length >> 1, S.length - 1].forEach(k => {
